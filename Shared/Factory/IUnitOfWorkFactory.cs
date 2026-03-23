@@ -4,7 +4,7 @@ namespace Shared.Factory;
 
 public interface IUnitOfWorkFactory
 {
-    Task<IUnitOfWork> CreateAsync();
+    IUnitOfWork Create();
 
-    Task<IUnitOfWork> CreateNonTransactionAsync();
+   IUnitOfWork CreateNonTransaction();
 }

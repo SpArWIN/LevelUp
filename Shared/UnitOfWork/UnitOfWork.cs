@@ -8,9 +8,10 @@ public sealed class UnitOfWork : IUnitOfWork
     private readonly IDbConnectionFactory _factory;
     private readonly bool _useTransaction;
     private IDbTransaction? _transaction;
+    private IDbConnection? _connection;
     private bool _disposed;
 
-    public UnitOfWork(IDbConnectionFactory factory, bool useTransactions, bool useTransaction)
+    public UnitOfWork(IDbConnectionFactory factory,  bool useTransaction)
     {
         _factory = factory;
         _useTransaction = useTransaction;
@@ -21,18 +22,19 @@ public sealed class UnitOfWork : IUnitOfWork
 
         get
         {
-            if (field is null)
+            if (_connection is null)
             {
-                field = _factory.CreateConnection();
-                field.Open();
+                _connection = _factory.CreateConnection();
+                _connection.Open();
                 if (_useTransaction)
                 {
-                    field.BeginTransaction();
+                    _connection.BeginTransaction();
                 }
             }
-            return field;
+            return _connection;
         }
     }
+
     public IDbTransaction? Transaction  => _transaction;
 
     public async Task CommitAsync(CancellationToken ct = default)
@@ -80,9 +82,12 @@ public sealed class UnitOfWork : IUnitOfWork
 
     public void Dispose()
     {
-        if (!_disposed)
+        if (_connection is null) return;
+        if (_connection.State == ConnectionState.Open)
         {
-
+            _connection.Close();
         }
+        _connection.Dispose();
+        _connection = null;
     }
 }
